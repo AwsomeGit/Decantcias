@@ -175,17 +175,35 @@ body{
 .product::after{
   content:"";
   position:absolute;
-  inset:-6px;
-  border-radius:22px;
+  inset:-4px;
+  border-radius:20px;
+  padding:4px; /* grosor del borde */
   pointer-events:none;
   opacity:0;
   transform:scale(.985);
-  transition:opacity .18s ease, transform .18s ease;
-  box-shadow:
-    0 0 0 2px #c9a43b,
-    0 0 0 4px #000,
-    0 0 0 6px rgba(201,164,59,.25);
-} /* <- ESTA llave te faltaba */
+  transition:opacity .2s ease, transform .2s ease;
+
+  background: repeating-linear-gradient(
+    45deg,
+    #d42426 0px,
+    #d42426 10px,
+    #165b33 10px,
+    #165b33 20px,
+    #f5d17a 20px,
+    #f5d17a 26px
+  );
+
+  /* Recorta el centro para que quede solo el marco */
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  box-shadow: 0 0 16px rgba(245, 209, 122, .45);
+}
+
+.product:hover::after{
+  opacity:1;
+  transform:scale(1);
+}
 
 .product:hover{
   transform:translateY(-6px);
