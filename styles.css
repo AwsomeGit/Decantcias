@@ -26,6 +26,76 @@ body{
   padding-bottom: 86px;
 }
 
+/* Santa apareciendo y desapareciendo en el fondo cada ~5s */
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:1;
+
+  background: url("fotos/santa-decantcias.png") no-repeat;
+  background-size: min(290px, 34vw);
+  background-position: 82% 68%;
+  opacity:0;
+
+  filter:
+    drop-shadow(0 12px 24px rgba(0,0,0,.55))
+    drop-shadow(0 0 14px rgba(245, 209, 122, .25));
+
+  animation: santaBgRandomCycle 15s infinite;
+}
+
+@keyframes santaBgRandomCycle{
+  0%{
+    opacity:0;
+    background-position: 78% 72%;
+    transform: scale(0.92) rotate(-4deg);
+  }
+  8%{
+    opacity:0.42;
+    background-position: 78% 72%;
+    transform: scale(1) rotate(2deg);
+  }
+  30%{
+    opacity:0.42;
+    background-position: 80% 66%;
+    transform: scale(1.02) rotate(4deg);
+  }
+  38%{
+    opacity:0;
+    background-position: 80% 66%;
+    transform: scale(0.94) rotate(-3deg);
+  }
+
+  50%{
+    opacity:0;
+    background-position: 14% 34%;
+    transform: scale(0.92) rotate(4deg);
+  }
+  58%{
+    opacity:0.38;
+    background-position: 14% 34%;
+    transform: scale(1) rotate(-2deg);
+  }
+  80%{
+    opacity:0.38;
+    background-position: 16% 30%;
+    transform: scale(1.02) rotate(-4deg);
+  }
+  88%{
+    opacity:0;
+    background-position: 16% 30%;
+    transform: scale(0.94) rotate(3deg);
+  }
+
+  100%{
+    opacity:0;
+    background-position: 78% 72%;
+    transform: scale(0.92) rotate(-4deg);
+  }
+}
+
 /* utilidad */
 .hidden{ display:none !important; }
 
@@ -46,7 +116,7 @@ body{
 }
 
 /* Todo el contenido por arriba del bg */
-.hero, #brands, #brandView, #products, .cart-bar{
+.hero, #brands, #brandView, #products, .cart-bar, .designer-mount{
   position:relative;
   z-index:2;
 }
@@ -172,12 +242,35 @@ body{
   transition:transform .18s ease, box-shadow .18s ease;
 }
 
+/* Santa en la esquina al pasar el mouse */
+.product::before{
+  content:"";
+  position:absolute;
+  top:-22px;
+  right:-14px;
+  width:64px;
+  height:62px;
+  background:url("fotos/santa-decantcias.png") no-repeat center center / contain;
+  z-index:10;
+  pointer-events:none;
+  opacity:0;
+  transform:scale(0.55) rotate(-14deg);
+  transition:opacity .2s ease, transform .25s cubic-bezier(.34,1.56,.64,1);
+  filter:drop-shadow(0 6px 12px rgba(0,0,0,.45));
+}
+
+.product:hover::before{
+  opacity:1;
+  transform:scale(1) rotate(10deg);
+}
+
+/* Borde navideño animado al pasar el mouse */
 .product::after{
   content:"";
   position:absolute;
   inset:-4px;
   border-radius:20px;
-  padding:4px; /* grosor del borde */
+  padding:4px;
   pointer-events:none;
   opacity:0;
   transform:scale(.985);
@@ -193,16 +286,10 @@ body{
     #f5d17a 26px
   );
 
-  /* Recorta el centro para que quede solo el marco */
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   box-shadow: 0 0 16px rgba(245, 209, 122, .45);
-}
-
-.product:hover::after{
-  opacity:1;
-  transform:scale(1);
 }
 
 .product:hover{
@@ -286,7 +373,7 @@ body{
 
 .cart-btn{
   border:none;
-  background:#25D366; /* verde estilo WhatsApp */
+  background:#25D366;
   color:#111;
   padding:16px 22px;
   border-radius:999px;
@@ -306,7 +393,6 @@ body{
   margin-left:6px;
   font-weight:900;
 }
-
 
 /* =========================
    MODALS (BASE)
@@ -782,10 +868,10 @@ body{
   outline: 2px solid #F6AD55;
   outline-offset: 2px;
 }
+
 /* =========================
    Floating Search
 ========================= */
-
 .floating-search {
   position: fixed;
   top: 18px;
@@ -903,7 +989,6 @@ button:disabled{
 /* =========================
    DECANT BLOQUEADO
 ========================= */
-
 .decant-disabled{
   opacity:0.58;
 }
@@ -928,11 +1013,12 @@ button:disabled{
   display:inline-block;
   line-height:1.1;
 }
-}
+
 .stock-last-unit{
   color:#FBD38D;
   font-weight:700;
 }
+
 .solo-decant-badge{
   display:inline-flex;
   align-items:center;
@@ -973,6 +1059,7 @@ button:disabled{
     box-shadow: 0 0 0 0 rgba(246,173,85,0.00);
   }
 }
+
 .designer-mount{
   max-width:1100px;
   margin:28px auto 0;
