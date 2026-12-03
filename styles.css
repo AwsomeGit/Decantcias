@@ -1086,7 +1086,7 @@ button:disabled{
   pointer-events:none;
   z-index:9500;
 
-  background: url("fotos/cintanavidena.png") no-repeat top center / contain;
+  background: url("fotos/cintanavidena.png") repeat-x top center / auto 100%;
   filter: drop-shadow(0 8px 18px rgba(0,0,0,.45));
 
   transform-origin:top center;
