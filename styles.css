@@ -1123,3 +1123,99 @@ button:disabled{
     height:68px;
   }
 }
+/* =========================
+   CINTA NAVIDEÑA ESTILO SNAKE
+========================= */
+.snake-cinta-marco{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:1; /* Queda detrás del contenido y de los botones */
+}
+
+.cinta-tramo{
+  position:absolute;
+  background-image:url("fotos/cintanavidena.png");
+  background-repeat:repeat;
+  opacity:0;
+  filter:drop-shadow(0 4px 10px rgba(0,0,0,.45));
+}
+
+/* Borde superior: avanza de izquierda a derecha */
+.cinta-top{
+  top:0;
+  left:0;
+  width:100%;
+  height:36px;
+  background-size:auto 100%;
+  transform-origin:left center;
+  transform:scaleX(0);
+  animation:snakeTop 0.75s cubic-bezier(.25, .8, .25, 1) 0.15s forwards;
+}
+
+/* Borde derecho: avanza de arriba hacia abajo */
+.cinta-right{
+  top:0;
+  right:0;
+  width:36px;
+  height:100%;
+  background-size:100% auto;
+  transform-origin:top center;
+  transform:scaleY(0);
+  animation:snakeRight 0.75s cubic-bezier(.25, .8, .25, 1) 0.90s forwards;
+}
+
+/* Borde inferior: avanza de derecha a izquierda */
+.cinta-bottom{
+  bottom:0;
+  right:0;
+  width:100%;
+  height:36px;
+  background-size:auto 100%;
+  transform-origin:right center;
+  transform:scaleX(0);
+  animation:snakeBottom 0.75s cubic-bezier(.25, .8, .25, 1) 1.65s forwards;
+}
+
+/* Borde izquierdo: sube desde abajo hacia arriba */
+.cinta-left{
+  bottom:0;
+  left:0;
+  width:36px;
+  height:100%;
+  background-size:100% auto;
+  transform-origin:bottom center;
+  transform:scaleY(0);
+  animation:snakeLeft 0.75s cubic-bezier(.25, .8, .25, 1) 2.40s forwards;
+}
+
+@keyframes snakeTop{
+  0%{ opacity:1; transform:scaleX(0); }
+  100%{ opacity:1; transform:scaleX(1); }
+}
+
+@keyframes snakeRight{
+  0%{ opacity:1; transform:scaleY(0); }
+  100%{ opacity:1; transform:scaleY(1); }
+}
+
+@keyframes snakeBottom{
+  0%{ opacity:1; transform:scaleX(0); }
+  100%{ opacity:1; transform:scaleX(1); }
+}
+
+@keyframes snakeLeft{
+  0%{ opacity:1; transform:scaleY(0); }
+  100%{ opacity:1; transform:scaleY(1); }
+}
+
+/* Asegurar que contenido y botones queden por encima de la cinta */
+.hero, #brands, #brandView, #products, .cart-bar, .designer-mount{
+  position:relative;
+  z-index:2;
+}
+
+@media (max-width: 640px){
+  .cinta-top, .cinta-bottom{ height:24px; }
+  .cinta-right, .cinta-left{ width:24px; }
+}
