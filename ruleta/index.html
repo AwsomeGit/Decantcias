@@ -1,1 +1,673 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Decantcias — Navidad v8</title>
+<style>
+  :root {
+    --bg: #050506;
+    --ink: #f8f2e4;
+    --muted: #d2be96;
+    --gold: #e7c67c;
+    --gold-bright: #ffe8a8;
+    --panel: rgba(11, 10, 9, 0.88);
+    --line: rgba(231, 198, 124, 0.34);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    overflow: hidden;
+  }
 
+  /* Fondo: logo + filigrana árabe dorada + nieve */
+  .bg-logo {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-color: #050506;
+    background-image: radial-gradient(circle at 50% 50%, rgba(231,198,124,0.14), transparent 62%);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+    opacity: 0.24;
+    filter: contrast(1.15) saturate(1.2);
+  }
+  .bg-arabesque {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.16;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%23e7c67c' stroke-width='0.75'%3E%3Cpath d='M70 6 L86 38 L122 38 L94 60 L105 94 L70 74 L35 94 L46 60 L18 38 L54 38 Z'/%3E%3Ccircle cx='70' cy='70' r='54' stroke-dasharray='3 5'/%3E%3Cpath d='M0 70 Q35 20 70 70 T140 70'/%3E%3Cpath d='M70 0 Q120 35 70 70 T70 140'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 140px 140px;
+  }
+  #snowCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* Guirnalda superior fina */
+  .garland {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 16px;
+    z-index: 10;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(25,107,71,0.55) 0px,
+      rgba(25,107,71,0.55) 26px,
+      rgba(10,40,26,0.75) 26px,
+      rgba(10,40,26,0.75) 40px
+    );
+    border-bottom: 1px solid rgba(231,198,124,0.45);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+  }
+  .bulb {
+    width: 7px; height: 10px; border-radius: 50%; transform: translateY(5px);
+    animation: twinkle 2.1s infinite ease-in-out alternate;
+  }
+  .bulb:nth-child(3n+1) { background: #ffe28a; box-shadow: 0 0 9px #ffd257; }
+  .bulb:nth-child(3n+2) { background: #ff4766; box-shadow: 0 0 9px #ff2e52; animation-delay: .45s; }
+  .bulb:nth-child(3n)   { background: #36e097; box-shadow: 0 0 9px #24c982; animation-delay: .9s; }
+  @keyframes twinkle {
+    0% { opacity: 0.45; }
+    100% { opacity: 1; }
+  }
+
+  /* Escena a pantalla completa */
+  .stage {
+    position: relative;
+    z-index: 4;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 12px 12px;
+  }
+
+  /* Selector superior flotante minimalista */
+  .top-bar {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 12;
+    display: flex;
+    gap: 8px;
+    padding: 5px;
+    border-radius: 999px;
+    background: rgba(10, 9, 8, 0.82);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  .tab {
+    border: none;
+    background: transparent;
+    color: var(--gold);
+    padding: 7px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+  .tab.active {
+    background: linear-gradient(135deg, #f3d68e, #b88938);
+    color: #0b0907;
+  }
+
+  /* Contenedor de la ruleta ocupando toda la pantalla */
+  .wheel-stage {
+    position: relative;
+    width: min(92vw, 90vh);
+    height: min(92vw, 90vh);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas#wheel {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 65px rgba(231,198,124,0.28), 0 0 120px rgba(214,40,57,0.16);
+    transition: transform .15s ease;
+  }
+  canvas#wheel:active { transform: scale(0.992); }
+
+  .pointer {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 22px solid transparent;
+    border-right: 22px solid transparent;
+    border-top: 44px solid #ffe28a;
+    filter: drop-shadow(0 0 14px rgba(255,226,138,0.95));
+    z-index: 8;
+    pointer-events: none;
+  }
+
+  /* Cartel central grande solo con el nombre del perfume ganador */
+  .winner-center {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.92);
+    z-index: 15;
+    background: radial-gradient(circle at 50% 35%, rgba(28, 24, 18, 0.96), rgba(7, 7, 8, 0.97));
+    border: 2px solid #ffe28a;
+    border-radius: 28px;
+    padding: 28px 44px;
+    text-align: center;
+    box-shadow: 0 0 65px rgba(231, 198, 124, 0.45), 0 18px 50px rgba(0, 0, 0, 0.85);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .24s ease, transform .24s ease;
+    max-width: 86vw;
+  }
+  .winner-center.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .winner-center strong {
+    display: block;
+    color: var(--gold-bright);
+    font-size: clamp(1.8rem, 4.8vw, 3.6rem);
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    line-height: 1.12;
+    text-shadow: 0 0 26px rgba(255, 226, 138, 0.45);
+  }
+
+  /* Drawer desplegable de lista de perfumes (oculto por defecto) */
+  .drawer-toggle {
+    position: fixed;
+    right: 18px;
+    bottom: 22px;
+    z-index: 14;
+    background: rgba(12, 11, 9, 0.88);
+    color: var(--gold-bright);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 10px 16px;
+    font-weight: 700;
+    font-size: 0.86rem;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: min(410px, 94vw);
+    height: 100vh;
+    z-index: 20;
+    background: var(--panel);
+    border-left: 1px solid var(--line);
+    backdrop-filter: blur(14px);
+    transform: translateX(100%);
+    transition: transform .28s ease;
+    display: flex;
+    flex-direction: column;
+    padding: 18px;
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .drawer-head h2 { margin: 0; font-size: 1.05rem; color: var(--gold-bright); }
+  .drawer-close {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--gold);
+    border-radius: 8px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .search {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: rgba(6,6,7,0.85);
+    color: var(--ink);
+    margin-bottom: 10px;
+    outline: none;
+  }
+  .list-scroll { overflow: auto; flex: 1; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th, td { padding: 8px 8px; border-bottom: 1px solid rgba(231,198,124,0.16); text-align: left; }
+  th { color: var(--gold); position: sticky; top: 0; background: #0d0c0b; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 0.72rem; font-weight: 800; color: #fff;
+  }
+  .b-M { background: #1d5c8a; }
+  .b-F { background: #b8295c; }
+  .b-U { background: #1f7a52; }
+</style>
+</head>
+<body>
+  <div class="bg-logo"></div>
+  <div class="bg-arabesque"></div>
+  <canvas id="snowCanvas"></canvas>
+
+  <div class="garland" aria-hidden="true">
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+  </div>
+
+  <div class="top-bar" id="tabs">
+    <button class="tab active" data-wheel="M">Masculina</button>
+    <button class="tab" data-wheel="F">Femenina</button>
+    <button class="tab" data-wheel="MIX">Mixta</button>
+  </div>
+
+  <main class="stage">
+    <div class="wheel-stage">
+      <div class="pointer"></div>
+      <canvas id="wheel" width="1000" height="1000"></canvas>
+    </div>
+  </main>
+
+  <div class="winner-center" id="winnerCenter" aria-live="polite">
+    <strong id="winnerName"></strong>
+  </div>
+
+  <button class="drawer-toggle" id="openDrawer">☰ Lista</button>
+
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <h2 id="drawerTitle">Masculina</h2>
+      <button class="drawer-close" id="closeDrawer">✕</button>
+    </div>
+    <input class="search" id="searchInput" type="text" placeholder="Buscar perfume..." />
+    <div class="list-scroll">
+      <table>
+        <thead>
+          <tr><th>Perfume</th><th>Tipo</th><th>Precio</th></tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </aside>
+
+<script>
+const DATA = {"M": [{"name": "Momento", "price": 95000.0, "gender": "U", "pct": 1.87}, {"name": "Freeze", "price": 110000.0, "gender": "U", "pct": 2.16}, {"name": "Lion", "price": 75000.0, "gender": "M", "pct": 1.47}, {"name": "Aquatica", "price": 90000.0, "gender": "M", "pct": 1.77}, {"name": "Asad", "price": 68000.0, "gender": "M", "pct": 1.34}, {"name": "Asad Bourbon", "price": 85000.0, "gender": "M", "pct": 1.67}, {"name": "Opulent Dubai", "price": 65000.0, "gender": "U", "pct": 1.28}, {"name": "Qaed Al Fursan Untamed", "price": 50000.0, "gender": "M", "pct": 0.98}, {"name": "Badee Al Oud Honor & Glory", "price": 62000.0, "gender": "U", "pct": 1.22}, {"name": "Badee Al Oud Amethyst", "price": 62000.0, "gender": "U", "pct": 1.22}, {"name": "Badee Al Oud, Oud For Glory", "price": 62000.0, "gender": "M", "pct": 1.22}, {"name": "Hayaati Black", "price": 60000.0, "gender": "M", "pct": 1.18}, {"name": "Confidential Gold", "price": 52000.0, "gender": "U", "pct": 1.02}, {"name": "Khamrah Qahwa", "price": 65000.0, "gender": "M", "pct": 1.28}, {"name": "Khamrah", "price": 75000.0, "gender": "U", "pct": 1.47}, {"name": "Khamrah Dukhan", "price": 65000.0, "gender": "M", "pct": 1.28}, {"name": "Khamrah Waha", "price": 110000.0, "gender": "M", "pct": 2.16}, {"name": "Fakhar Platin", "price": 62000.0, "gender": "M", "pct": 1.22}, {"name": "Fakhar Black", "price": 65000.0, "gender": "M", "pct": 1.28}, {"name": "Fakhar Extrait", "price": 82000.0, "gender": "U", "pct": 1.61}, {"name": "The Kingdom", "price": 75000.0, "gender": "M", "pct": 1.47}, {"name": "Nebras", "price": 84000.0, "gender": "U", "pct": 1.65}, {"name": "Teriaq Intense", "price": 80000.0, "gender": "U", "pct": 1.57}, {"name": "Al Qiam Gold", "price": 78000.0, "gender": "M", "pct": 1.53}, {"name": "Vintage Radio", "price": 75000.0, "gender": "M", "pct": 1.47}, {"name": "Al Noble Ameer", "price": 60000.0, "gender": "M", "pct": 1.18}, {"name": "Al Noble Safeer", "price": 60000.0, "gender": "M", "pct": 1.18}, {"name": "Atlas", "price": 82000.0, "gender": "M", "pct": 1.61}, {"name": "Jasoor", "price": 72000.0, "gender": "M", "pct": 1.41}, {"name": "Glacier Bold", "price": 55000.0, "gender": "M", "pct": 1.08}, {"name": "Glacier Pour Homme", "price": 58000.0, "gender": "M", "pct": 1.14}, {"name": "Philos Pura", "price": 65000.0, "gender": "U", "pct": 1.28}, {"name": "Sceptre Malachite", "price": 70000.0, "gender": "U", "pct": 1.37}, {"name": "Salvo EDP", "price": 67000.0, "gender": "M", "pct": 1.32}, {"name": "Jorge Di Profumo", "price": 50000.0, "gender": "M", "pct": 0.98}, {"name": "Jean Lowe Immortal", "price": 67000.0, "gender": "M", "pct": 1.32}, {"name": "Odyssey Mandarin Sky", "price": 68000.0, "gender": "M", "pct": 1.34}, {"name": "Odyssey Homme White", "price": 75000.0, "gender": "M", "pct": 1.47}, {"name": "Odyssey Limoni Fresh", "price": 65000.0, "gender": "U", "pct": 1.28}, {"name": "Odyssey Dubai Chocolat", "price": 65000.0, "gender": "U", "pct": 1.28}, {"name": "Odyssey Spectra Rainbow", "price": 65000.0, "gender": "M", "pct": 1.28}, {"name": "Club De Nuit Intense Man", "price": 81000.0, "gender": "M", "pct": 1.59}, {"name": "Club De Nuit Urban Man Elixir", "price": 85000.0, "gender": "M", "pct": 1.67}, {"name": "9PM", "price": 72000.0, "gender": "M", "pct": 1.41}, {"name": "9PM Elixir", "price": 89000.0, "gender": "M", "pct": 1.75}, {"name": "Bareeq Al Dhahab", "price": 60000.0, "gender": "M", "pct": 1.18}, {"name": "Special Oud", "price": 60000.0, "gender": "M", "pct": 1.18}, {"name": "Eternal Kayaan Classic", "price": 62000.0, "gender": "M", "pct": 1.22}, {"name": "Hawas For Him", "price": 70000.0, "gender": "M", "pct": 1.37}, {"name": "Hawas Malibu", "price": 90000.0, "gender": "M", "pct": 1.77}, {"name": "Hawas Ice", "price": 90000.0, "gender": "M", "pct": 1.77}, {"name": "Hawas Kobra", "price": 95000.0, "gender": "M", "pct": 1.87}, {"name": "Liquid Brun", "price": 93000.0, "gender": "M", "pct": 1.83}, {"name": "Emper Stallion 53", "price": 65000.0, "gender": "M", "pct": 1.28}, {"name": "Ahmed Al Maghribi Kaaf", "price": 95000.0, "gender": "U", "pct": 1.87}, {"name": "Rayhaan Tropical Vibe", "price": 90000.0, "gender": "U", "pct": 1.77}, {"name": "Nautica Voyage", "price": 55000.0, "gender": "M", "pct": 1.08}, {"name": "Aliza Shahzad", "price": 75000.0, "gender": "M", "pct": 1.47}, {"name": "Yeah Man Parfum", "price": 50000.0, "gender": "M", "pct": 0.98}, {"name": "La Rouge Baroque Extreme", "price": 55000.0, "gender": "U", "pct": 1.08}, {"name": "Opulence Leather", "price": 50000.0, "gender": "M", "pct": 0.98}, {"name": "Odyssey Homme Black", "price": 65000.0, "gender": "M", "pct": 1.28}, {"name": "Odyssey Ba ha mas", "price": 65000.0, "gender": "U", "pct": 1.28}, {"name": "9AM Dive", "price": 79000.0, "gender": "M", "pct": 1.55}, {"name": "9PM Night Out", "price": 140000.0, "gender": "U", "pct": 2.75}, {"name": "Hawas Black", "price": 85000.0, "gender": "M", "pct": 1.67}, {"name": "Hawas Tropical", "price": 90000.0, "gender": "M", "pct": 1.77}, {"name": "Hawas Elixir", "price": 80000.0, "gender": "M", "pct": 1.57}, {"name": "Ghost Spectre", "price": 110000.0, "gender": "M", "pct": 2.16}], "F": [{"name": "Momento", "price": 95000.0, "gender": "U", "pct": 2.92}, {"name": "Freeze", "price": 110000.0, "gender": "U", "pct": 3.39}, {"name": "Sabah Al Ward Delilah", "price": 62000.0, "gender": "F", "pct": 1.91}, {"name": "Sabah Al Ward Paradise Garden", "price": 62000.0, "gender": "F", "pct": 1.91}, {"name": "Yara Tous", "price": 60000.0, "gender": "F", "pct": 1.85}, {"name": "Yara Candy", "price": 68000.0, "gender": "F", "pct": 2.09}, {"name": "Yara Moi", "price": 62000.0, "gender": "F", "pct": 1.91}, {"name": "Yara", "price": 68000.0, "gender": "F", "pct": 2.09}, {"name": "Yara Elixir", "price": 75000.0, "gender": "F", "pct": 2.31}, {"name": "Opulent Dubai", "price": 65000.0, "gender": "U", "pct": 2.0}, {"name": "Eclaire", "price": 93000.0, "gender": "F", "pct": 2.86}, {"name": "Badee Al Oud Honor & Glory", "price": 62000.0, "gender": "U", "pct": 1.91}, {"name": "Badee Al Oud Amethyst", "price": 62000.0, "gender": "U", "pct": 1.91}, {"name": "Badee Al Oud Noble Blush", "price": 65000.0, "gender": "F", "pct": 2.0}, {"name": "Confidential Gold", "price": 52000.0, "gender": "U", "pct": 1.6}, {"name": "Khamrah", "price": 75000.0, "gender": "U", "pct": 2.31}, {"name": "Fakhar Extrait", "price": 82000.0, "gender": "U", "pct": 2.52}, {"name": "Mayar", "price": 62000.0, "gender": "F", "pct": 1.91}, {"name": "Haya", "price": 70000.0, "gender": "F", "pct": 2.16}, {"name": "Nebras", "price": 84000.0, "gender": "U", "pct": 2.59}, {"name": "Nebras Elixir", "price": 70000.0, "gender": "F", "pct": 2.16}, {"name": "Teriaq Intense", "price": 80000.0, "gender": "U", "pct": 2.46}, {"name": "Opera Rouge", "price": 58000.0, "gender": "F", "pct": 1.79}, {"name": "Philos Pura", "price": 65000.0, "gender": "U", "pct": 2.0}, {"name": "Sceptre Malachite", "price": 70000.0, "gender": "U", "pct": 2.16}, {"name": "La Rouge Baroque", "price": 55000.0, "gender": "F", "pct": 1.69}, {"name": "La Voie", "price": 67000.0, "gender": "F", "pct": 2.06}, {"name": "La Vivacité", "price": 58000.0, "gender": "F", "pct": 1.79}, {"name": "Odyssey Limoni Fresh", "price": 65000.0, "gender": "U", "pct": 2.0}, {"name": "Odyssey Dubai Chocolat", "price": 65000.0, "gender": "U", "pct": 2.0}, {"name": "Island Bliss", "price": 85000.0, "gender": "F", "pct": 2.62}, {"name": "Tiramisu Caramel", "price": 70000.0, "gender": "F", "pct": 2.16}, {"name": "Ameerat Al Arab", "price": 55000.0, "gender": "F", "pct": 1.69}, {"name": "Sabah Al Ward", "price": 55000.0, "gender": "F", "pct": 1.69}, {"name": "Sabah Al Ward Sugar", "price": 55000.0, "gender": "F", "pct": 1.69}, {"name": "Ameerati", "price": 55000.0, "gender": "F", "pct": 1.69}, {"name": "Ahmed Al Maghribi Kaaf", "price": 95000.0, "gender": "U", "pct": 2.92}, {"name": "Rayhaan Kiss", "price": 93000.0, "gender": "F", "pct": 2.86}, {"name": "Rayhaan Tropical Vibe", "price": 90000.0, "gender": "U", "pct": 2.77}, {"name": "La Rouge Baroque Extreme", "price": 55000.0, "gender": "U", "pct": 1.69}, {"name": "L'intrude", "price": 58000.0, "gender": "F", "pct": 1.79}, {"name": "Odyssey Candee", "price": 65000.0, "gender": "F", "pct": 2.0}, {"name": "Odyssey Ba ha mas", "price": 65000.0, "gender": "U", "pct": 2.0}, {"name": "9PM Night Out", "price": 140000.0, "gender": "U", "pct": 4.31}, {"name": "Ameerat Al Arab Rose", "price": 55000.0, "gender": "F", "pct": 1.69}, {"name": "Hawas For Her", "price": 70000.0, "gender": "F", "pct": 2.16}], "MIX": [{"name": "Momento", "price": 95000.0, "gender": "U", "pct": 1.38}, {"name": "Freeze", "price": 110000.0, "gender": "U", "pct": 1.6}, {"name": "Lion", "price": 75000.0, "gender": "M", "pct": 1.09}, {"name": "Aquatica", "price": 90000.0, "gender": "M", "pct": 1.31}, {"name": "Sabah Al Ward Delilah", "price": 62000.0, "gender": "F", "pct": 0.9}, {"name": "Sabah Al Ward Paradise Garden", "price": 62000.0, "gender": "F", "pct": 0.9}, {"name": "Asad", "price": 68000.0, "gender": "M", "pct": 0.99}, {"name": "Asad Bourbon", "price": 85000.0, "gender": "M", "pct": 1.24}, {"name": "Yara Tous", "price": 60000.0, "gender": "F", "pct": 0.87}, {"name": "Yara Candy", "price": 68000.0, "gender": "F", "pct": 0.99}, {"name": "Yara Moi", "price": 62000.0, "gender": "F", "pct": 0.9}, {"name": "Yara", "price": 68000.0, "gender": "F", "pct": 0.99}, {"name": "Yara Elixir", "price": 75000.0, "gender": "F", "pct": 1.09}, {"name": "Opulent Dubai", "price": 65000.0, "gender": "U", "pct": 0.95}, {"name": "Qaed Al Fursan Untamed", "price": 50000.0, "gender": "M", "pct": 0.73}, {"name": "Eclaire", "price": 93000.0, "gender": "F", "pct": 1.36}, {"name": "Badee Al Oud Honor & Glory", "price": 62000.0, "gender": "U", "pct": 0.9}, {"name": "Badee Al Oud Amethyst", "price": 62000.0, "gender": "U", "pct": 0.9}, {"name": "Badee Al Oud Noble Blush", "price": 65000.0, "gender": "F", "pct": 0.95}, {"name": "Badee Al Oud, Oud For Glory", "price": 62000.0, "gender": "M", "pct": 0.9}, {"name": "Hayaati Black", "price": 60000.0, "gender": "M", "pct": 0.87}, {"name": "Confidential Gold", "price": 52000.0, "gender": "U", "pct": 0.76}, {"name": "Khamrah Qahwa", "price": 65000.0, "gender": "M", "pct": 0.95}, {"name": "Khamrah", "price": 75000.0, "gender": "U", "pct": 1.09}, {"name": "Khamrah Dukhan", "price": 65000.0, "gender": "M", "pct": 0.95}, {"name": "Khamrah Waha", "price": 110000.0, "gender": "M", "pct": 1.6}, {"name": "Fakhar Platin", "price": 62000.0, "gender": "M", "pct": 0.9}, {"name": "Fakhar Black", "price": 65000.0, "gender": "M", "pct": 0.95}, {"name": "Fakhar Extrait", "price": 82000.0, "gender": "U", "pct": 1.19}, {"name": "Mayar", "price": 62000.0, "gender": "F", "pct": 0.9}, {"name": "The Kingdom", "price": 75000.0, "gender": "M", "pct": 1.09}, {"name": "Haya", "price": 70000.0, "gender": "F", "pct": 1.02}, {"name": "Nebras", "price": 84000.0, "gender": "U", "pct": 1.22}, {"name": "Nebras Elixir", "price": 70000.0, "gender": "F", "pct": 1.02}, {"name": "Teriaq Intense", "price": 80000.0, "gender": "U", "pct": 1.17}, {"name": "Al Qiam Gold", "price": 78000.0, "gender": "M", "pct": 1.14}, {"name": "Vintage Radio", "price": 75000.0, "gender": "M", "pct": 1.09}, {"name": "Al Noble Ameer", "price": 60000.0, "gender": "M", "pct": 0.87}, {"name": "Al Noble Safeer", "price": 60000.0, "gender": "M", "pct": 0.87}, {"name": "Atlas", "price": 82000.0, "gender": "M", "pct": 1.19}, {"name": "Jasoor", "price": 72000.0, "gender": "M", "pct": 1.05}, {"name": "Opera Rouge", "price": 58000.0, "gender": "F", "pct": 0.85}, {"name": "Glacier Bold", "price": 55000.0, "gender": "M", "pct": 0.8}, {"name": "Glacier Pour Homme", "price": 58000.0, "gender": "M", "pct": 0.85}, {"name": "Philos Pura", "price": 65000.0, "gender": "U", "pct": 0.95}, {"name": "Sceptre Malachite", "price": 70000.0, "gender": "U", "pct": 1.02}, {"name": "Salvo EDP", "price": 67000.0, "gender": "M", "pct": 0.98}, {"name": "La Rouge Baroque", "price": 55000.0, "gender": "F", "pct": 0.8}, {"name": "La Voie", "price": 67000.0, "gender": "F", "pct": 0.98}, {"name": "La Vivacité", "price": 58000.0, "gender": "F", "pct": 0.85}, {"name": "Jorge Di Profumo", "price": 50000.0, "gender": "M", "pct": 0.73}, {"name": "Jean Lowe Immortal", "price": 67000.0, "gender": "M", "pct": 0.98}, {"name": "Odyssey Mandarin Sky", "price": 68000.0, "gender": "M", "pct": 0.99}, {"name": "Odyssey Homme White", "price": 75000.0, "gender": "M", "pct": 1.09}, {"name": "Odyssey Limoni Fresh", "price": 65000.0, "gender": "U", "pct": 0.95}, {"name": "Odyssey Dubai Chocolat", "price": 65000.0, "gender": "U", "pct": 0.95}, {"name": "Odyssey Spectra Rainbow", "price": 65000.0, "gender": "M", "pct": 0.95}, {"name": "Club De Nuit Intense Man", "price": 81000.0, "gender": "M", "pct": 1.18}, {"name": "Island Bliss", "price": 85000.0, "gender": "F", "pct": 1.24}, {"name": "Club De Nuit Urban Man Elixir", "price": 85000.0, "gender": "M", "pct": 1.24}, {"name": "Tiramisu Caramel", "price": 70000.0, "gender": "F", "pct": 1.02}, {"name": "9PM", "price": 72000.0, "gender": "M", "pct": 1.05}, {"name": "9PM Elixir", "price": 89000.0, "gender": "M", "pct": 1.3}, {"name": "Ameerat Al Arab", "price": 55000.0, "gender": "F", "pct": 0.8}, {"name": "Bareeq Al Dhahab", "price": 60000.0, "gender": "M", "pct": 0.87}, {"name": "Sabah Al Ward", "price": 55000.0, "gender": "F", "pct": 0.8}, {"name": "Sabah Al Ward Sugar", "price": 55000.0, "gender": "F", "pct": 0.8}, {"name": "Special Oud", "price": 60000.0, "gender": "M", "pct": 0.87}, {"name": "Ameerati", "price": 55000.0, "gender": "F", "pct": 0.8}, {"name": "Eternal Kayaan Classic", "price": 62000.0, "gender": "M", "pct": 0.9}, {"name": "Hawas For Him", "price": 70000.0, "gender": "M", "pct": 1.02}, {"name": "Hawas Malibu", "price": 90000.0, "gender": "M", "pct": 1.31}, {"name": "Hawas Ice", "price": 90000.0, "gender": "M", "pct": 1.31}, {"name": "Hawas Kobra", "price": 95000.0, "gender": "M", "pct": 1.38}, {"name": "Liquid Brun", "price": 93000.0, "gender": "M", "pct": 1.36}, {"name": "Emper Stallion 53", "price": 65000.0, "gender": "M", "pct": 0.95}, {"name": "Ahmed Al Maghribi Kaaf", "price": 95000.0, "gender": "U", "pct": 1.38}, {"name": "Rayhaan Kiss", "price": 93000.0, "gender": "F", "pct": 1.36}, {"name": "Rayhaan Tropical Vibe", "price": 90000.0, "gender": "U", "pct": 1.31}, {"name": "Nautica Voyage", "price": 55000.0, "gender": "M", "pct": 0.8}, {"name": "Aliza Shahzad", "price": 75000.0, "gender": "M", "pct": 1.09}, {"name": "Yeah Man Parfum", "price": 50000.0, "gender": "M", "pct": 0.73}, {"name": "La Rouge Baroque Extreme", "price": 55000.0, "gender": "U", "pct": 0.8}, {"name": "L'intrude", "price": 58000.0, "gender": "F", "pct": 0.85}, {"name": "Opulence Leather", "price": 50000.0, "gender": "M", "pct": 0.73}, {"name": "Odyssey Homme Black", "price": 65000.0, "gender": "M", "pct": 0.95}, {"name": "Odyssey Candee", "price": 65000.0, "gender": "F", "pct": 0.95}, {"name": "Odyssey Ba ha mas", "price": 65000.0, "gender": "U", "pct": 0.95}, {"name": "9AM Dive", "price": 79000.0, "gender": "M", "pct": 1.15}, {"name": "9PM Night Out", "price": 140000.0, "gender": "U", "pct": 2.04}, {"name": "Ameerat Al Arab Rose", "price": 55000.0, "gender": "F", "pct": 0.8}, {"name": "Hawas For Her", "price": 70000.0, "gender": "F", "pct": 1.02}, {"name": "Hawas Black", "price": 85000.0, "gender": "M", "pct": 1.24}, {"name": "Hawas Tropical", "price": 90000.0, "gender": "M", "pct": 1.31}, {"name": "Hawas Elixir", "price": 80000.0, "gender": "M", "pct": 1.17}, {"name": "Ghost Spectre", "price": 110000.0, "gender": "M", "pct": 1.6}]};
+const PALETTE = [
+  '#d62839', '#e7c67c', '#197a4e', '#f2dfa8',
+  '#a61c2e', '#c99b42', '#239663', '#d9b56c'
+];
+
+let currentWheel = 'M';
+let rotation = 0;
+let spinning = false;
+
+/* Audio sintetizado con Web Audio API (sin archivos externos ni botón mute) */
+let audioCtx = null;
+let lastTickIdx = -1;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) audioCtx = new Ctx();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+}
+
+function playTick(speedRatio = 0.5) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  const baseFreq = 720 + Math.min(1, Math.max(0, speedRatio)) * 520;
+  osc.frequency.setValueAtTime(baseFreq, now);
+  osc.frequency.exponentialRampToValueAtTime(240, now + 0.035);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.09, now + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.05);
+}
+
+function playWinChime() {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+  notes.forEach((freq, i) => {
+    const t = now + i * 0.085;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.11, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + 0.8);
+  });
+}
+
+function getSliceIndexAtPointer(items, rot) {
+  const total = items.reduce((acc, x) => acc + (x.price > 0 ? x.price : 1), 0);
+  const pointerAngle = -Math.PI / 2;
+  let rel = (pointerAngle - rot) % (Math.PI * 2);
+  if (rel < 0) rel += Math.PI * 2;
+  let acc = 0;
+  for (let i = 0; i < items.length; i++) {
+    const slice = ((items[i].price > 0 ? items[i].price : 1) / total) * Math.PI * 2;
+    if (rel >= acc && rel < acc + slice) return i;
+    acc += slice;
+  }
+  return items.length - 1;
+}
+
+
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const winnerBox = document.getElementById('winnerCenter');
+const drawer = document.getElementById('drawer');
+const searchInput = document.getElementById('searchInput');
+
+function getItems() { return DATA[currentWheel] || []; }
+
+function drawWheel() {
+  const items = getItems();
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const r = cx - 26;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const totalPrice = items.reduce((acc, x) => acc + (x.price > 0 ? x.price : 1), 0);
+  let angle = rotation;
+
+  items.forEach((item, idx) => {
+    const weight = item.price > 0 ? item.price : 1;
+    const slice = (weight / totalPrice) * Math.PI * 2;
+    const fill = PALETTE[idx % PALETTE.length];
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, angle, angle + slice);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = '#fff5d6';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    if (slice > 0.075) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle + slice / 2);
+      ctx.textAlign = 'right';
+      const isLight = fill === '#e7c67c' || fill === '#f2dfa8' || fill === '#d9b56c';
+      ctx.fillStyle = isLight ? '#14110d' : '#fff9ea';
+      ctx.font = '700 20px system-ui, sans-serif';
+      const label = item.name.length > 22 ? item.name.slice(0, 21) + '…' : item.name;
+      ctx.fillText(label, r - 22, 7);
+      ctx.restore();
+    }
+    angle += slice;
+  });
+
+  /* Aro dorado con luces navideñas */
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
+  ctx.strokeStyle = '#e7c67c';
+  ctx.lineWidth = 8;
+  ctx.stroke();
+
+  const lights = 36;
+  for (let i = 0; i < lights; i++) {
+    const a = (i / lights) * Math.PI * 2 + rotation * 0.25;
+    const lx = cx + Math.cos(a) * (r + 5);
+    const ly = cy + Math.sin(a) * (r + 5);
+    ctx.beginPath();
+    ctx.arc(lx, ly, 5.2, 0, Math.PI * 2);
+    ctx.fillStyle = i % 3 === 0 ? '#fff3bd' : (i % 3 === 1 ? '#ff4d67' : '#35e096');
+    ctx.fill();
+  }
+
+  /* Medallón central grande con logo Decantcias */
+  const hubR = 148;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, hubR, 0, Math.PI * 2);
+  ctx.fillStyle = '#060607';
+  ctx.fill();
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = '#ffe28a';
+  ctx.stroke();
+  ctx.clip();
+
+  // Aro decorativo dorado interior
+  ctx.beginPath();
+  ctx.arc(cx, cy, hubR - 10, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(231, 198, 124, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // D inicial estilizada + frasco con estrella dorada + texto DECANTCIAS
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 9;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 86, cy - 82);
+  ctx.lineTo(cx - 86, cy + 28);
+  ctx.moveTo(cx - 98, cy - 82);
+  ctx.quadraticCurveTo(cx - 8, cy - 86, cx - 8, cy - 26);
+  ctx.quadraticCurveTo(cx - 8, cy + 32, cx - 98, cy + 28);
+  ctx.stroke();
+
+  // Frasco verde con borde blanco
+  ctx.save();
+  ctx.translate(cx + 46, cy - 16);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.roundRect(-34, -22, 68, 72, 22);
+  ctx.stroke();
+  ctx.fillStyle = '#1f7a4d';
+  ctx.beginPath();
+  ctx.arc(0, 22, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffe28a';
+  ctx.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const rad = (k * Math.PI) / 5 - Math.PI / 2;
+    const dist = k % 2 === 0 ? 22 : 9;
+    const px = Math.cos(rad) * dist;
+    const py = -58 + Math.sin(rad) * dist;
+    if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Texto DECANTCIAS
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 25px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('DECANTCIAS', cx, cy + 78);
+
+  // Líneas doradas finas
+  ctx.strokeStyle = '#e7c67c';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - 72, cy + 46);
+  ctx.lineTo(cx + 72, cy + 46);
+  ctx.moveTo(cx - 64, cy + 106);
+  ctx.lineTo(cx + 64, cy + 106);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function pickWeighted(items) {
+  const total = items.reduce((a, b) => a + (b.price > 0 ? b.price : 1), 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < items.length; i++) {
+    r -= (items[i].price > 0 ? items[i].price : 1);
+    if (r <= 0) return i;
+  }
+  return items.length - 1;
+}
+
+function spinWheel() {
+  if (spinning) return;
+  const items = getItems();
+  if (!items.length) return;
+  ensureAudio();
+  spinning = true;
+  lastTickIdx = getSliceIndexAtPointer(items, rotation);
+  winnerBox.classList.remove('show');
+
+  const total = items.reduce((a, b) => a + (b.price > 0 ? b.price : 1), 0);
+  const winIdx = pickWeighted(items);
+
+  let startAngle = 0;
+  for (let i = 0; i < winIdx; i++) {
+    startAngle += ((items[i].price > 0 ? items[i].price : 1) / total) * Math.PI * 2;
+  }
+  const slice = ((items[winIdx].price > 0 ? items[winIdx].price : 1) / total) * Math.PI * 2;
+  const targetCenter = startAngle + slice / 2;
+  const pointerAngle = -Math.PI / 2;
+  const extraSpins = Math.PI * 2 * 6;
+  const targetRotation = extraSpins + (pointerAngle - targetCenter);
+
+  const initialRot = rotation;
+  const delta = ((targetRotation - initialRot) % (Math.PI * 2)) + extraSpins;
+  const duration = 3600;
+  const t0 = performance.now();
+
+  function frame(now) {
+    const p = Math.min(1, (now - t0) / duration);
+    const ease = 1 - Math.pow(1 - p, 3);
+    const prevRot = rotation;
+    rotation = initialRot + delta * ease;
+    const curIdx = getSliceIndexAtPointer(items, rotation);
+    if (curIdx !== lastTickIdx) {
+      lastTickIdx = curIdx;
+      const instVel = Math.max(0, 1 - p);
+      playTick(instVel);
+    }
+    drawWheel();
+    if (p < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      const win = items[winIdx];
+      playWinChime();
+      document.getElementById('winnerName').textContent = win.name;
+      winnerBox.classList.add('show');
+      spinning = false;
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+canvas.addEventListener('click', spinWheel);
+
+function renderTable() {
+  const items = getItems();
+  const q = searchInput.value.trim().toLowerCase();
+  const filtered = items.filter(x => x.name.toLowerCase().includes(q));
+  document.getElementById('drawerTitle').textContent =
+    (currentWheel === 'M' ? 'Masculina' : currentWheel === 'F' ? 'Femenina' : 'Mixta') + ` (${items.length})`;
+  document.getElementById('tableBody').innerHTML = filtered.map(x => `
+    <tr>
+      <td>${x.name}</td>
+      <td><span class="badge b-${x.gender}">${x.gender}</span></td>
+      <td>$${Number(x.price).toLocaleString('es-AR')}</td>
+    </tr>
+  `).join('');
+}
+
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (spinning) return;
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentWheel = btn.dataset.wheel;
+    rotation = 0;
+    winnerBox.classList.remove('show');
+    drawWheel();
+    renderTable();
+  });
+});
+
+document.getElementById('openDrawer').addEventListener('click', () => drawer.classList.add('open'));
+document.getElementById('closeDrawer').addEventListener('click', () => drawer.classList.remove('open'));
+searchInput.addEventListener('input', renderTable);
+
+/* Nieve navideña */
+const snow = document.getElementById('snowCanvas');
+const sctx = snow.getContext('2d');
+let flakes = [];
+function resizeSnow() {
+  snow.width = window.innerWidth;
+  snow.height = window.innerHeight;
+  flakes = Array.from({ length: 85 }, () => ({
+    x: Math.random() * snow.width,
+    y: Math.random() * snow.height,
+    r: 1.2 + Math.random() * 2.8,
+    vy: 0.6 + Math.random() * 1.4,
+    vx: -0.4 + Math.random() * 0.8,
+    gold: Math.random() < 0.25
+  }));
+}
+function stepSnow() {
+  sctx.clearRect(0, 0, snow.width, snow.height);
+  for (const f of flakes) {
+    f.y += f.vy;
+    f.x += f.vx + Math.sin(f.y * 0.015) * 0.35;
+    if (f.y > snow.height) { f.y = -6; f.x = Math.random() * snow.width; }
+    if (f.x < 0) f.x = snow.width;
+    if (f.x > snow.width) f.x = 0;
+    sctx.beginPath();
+    sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    sctx.fillStyle = f.gold ? 'rgba(255,226,148,0.75)' : 'rgba(255,250,240,0.65)';
+    sctx.fill();
+  }
+  requestAnimationFrame(stepSnow);
+}
+window.addEventListener('resize', resizeSnow);
+resizeSnow();
+stepSnow();
+
+drawWheel();
+renderTable();
+</script>
+</body>
+</html>
