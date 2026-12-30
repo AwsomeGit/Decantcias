@@ -321,7 +321,6 @@
             if (c + offset >= row.length) break;
             const h = normKey(row[c + offset]);
 
-            // Frenamos si llegamos al encabezado de otro bloque vecino
             if (h === "marca" || h === "perfume") break;
 
             if (h.includes("precio")) {
@@ -333,7 +332,7 @@
               colIndexMap.stock = c + offset;
             } else if (h.includes("tamano") || h.includes("ml")) {
               colIndexMap.ml = c + offset;
-              break; // Tamaño (ML) cierra el bloque actual
+              break;
             }
           }
 
@@ -410,10 +409,9 @@
       const wText = await wRes.text();
       let items = parseWholesaleBlocks(wText);
 
-     let items = parseWholesaleBlocks(wText);
-console.log("Todos los items parseados:", items);
-console.log("Solo Club De Nuit:", items.filter(x => x.nombre.toLowerCase().includes("club de nuit")));
-console.log("Solo Asad Bourbon:", items.filter(x => x.nombre.toLowerCase().includes("asad bourbon")));
+      console.log("Todos los items parseados:", items);
+      console.log("Solo Club De Nuit:", items.filter(x => x.nombre.toLowerCase().includes("club de nuit")));
+      console.log("Solo Asad Bourbon:", items.filter(x => x.nombre.toLowerCase().includes("asad bourbon")));
 
       // Descartar si el precio es invalido (<=0 o 900)
       items = items.filter((it) => {
