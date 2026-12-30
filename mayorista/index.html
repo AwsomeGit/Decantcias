@@ -346,6 +346,10 @@
             if (!marca && !nombre) break;
 
             if (marca && nombre) {
+              if (nombre.toLowerCase().includes("club de nuit intense man")) {
+                console.log("DEBUG CDNIM:", { r, c, rr, colIndexMap, rowr });
+              }
+
               const p3 = colIndexMap.precio3 !== undefined ? parseUSMoney(rowr[colIndexMap.precio3]) : 0;
               const p5 = colIndexMap.precio5 !== undefined ? parseUSMoney(rowr[colIndexMap.precio5]) : p3;
               const p10 = colIndexMap.precio10 !== undefined ? parseUSMoney(rowr[colIndexMap.precio10]) : p5;
@@ -408,10 +412,6 @@
       const wRes = await fetch(WHOLESALE_CSV, { cache: "no-store" });
       const wText = await wRes.text();
       let items = parseWholesaleBlocks(wText);
-
-      console.log("Todos los items parseados:", items);
-      console.log("Solo Club De Nuit:", items.filter(x => x.nombre.toLowerCase().includes("club de nuit")));
-      console.log("Solo Asad Bourbon:", items.filter(x => x.nombre.toLowerCase().includes("asad bourbon")));
 
       // Descartar si el precio es invalido (<=0 o 900)
       items = items.filter((it) => {
