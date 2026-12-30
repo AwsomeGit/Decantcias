@@ -410,6 +410,11 @@
       const wText = await wRes.text();
       let items = parseWholesaleBlocks(wText);
 
+     let items = parseWholesaleBlocks(wText);
+console.log("Todos los items parseados:", items);
+console.log("Solo Club De Nuit:", items.filter(x => x.nombre.toLowerCase().includes("club de nuit")));
+console.log("Solo Asad Bourbon:", items.filter(x => x.nombre.toLowerCase().includes("asad bourbon")));
+
       // Descartar si el precio es invalido (<=0 o 900)
       items = items.filter((it) => {
         const p10 = it.precios.x10;
