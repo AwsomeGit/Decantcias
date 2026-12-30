@@ -70,7 +70,7 @@
     margin: 0 auto 10px;
   }
   header.top h1 { font-size: 22px; letter-spacing: 2px; margin: 0; font-weight: 800; }
-  
+
   /* Selector de Tiers */
   .tier-switch-container {
     display: flex;
@@ -180,7 +180,7 @@
       <img src="../fotos/logodecant.png" alt="Decantcias" class="logo-header" />
       <div style="display:flex;width:100%;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(201,162,75,0.5);padding-bottom:16px;flex-wrap:wrap;gap:12px;">
         <h1>Precios <span class="gold">Mayoristas</span></h1>
-        
+
         <!-- Switch de Cantidades -->
         <div class="tier-switch-container">
           <button class="tier-btn active" data-tier="x10">x10 u.</button>
@@ -262,13 +262,6 @@
     return `$${(Number.isFinite(v) ? v : 0).toLocaleString("es-AR")}`;
   }
 
-  // Parser robusto: detecta automáticamente, por cada valor, si el punto o la
-  // coma es el separador de miles y cuál es el decimal, en vez de asumir un
-  // formato fijo. Soporta ambos estilos presentes en la planilla:
-  //   "$80.620"        -> punto = miles                 -> 80620
-  //   "37.571,00"       -> punto = miles, coma = decimal -> 37571
-  //   " $64.676,16"     -> punto = miles, coma = decimal -> 64676
-  //   "80,620"          -> coma = miles (caso raro)      -> 80620
   function parseUSMoney(raw) {
     if (raw == null) return 0;
     let s = String(raw).replace(/\$/g, "").trim();
@@ -278,19 +271,16 @@
     const lastDot = s.lastIndexOf(".");
 
     if (lastComma !== -1 && lastDot !== -1) {
-      // Hay coma y punto: el que aparece último es el separador decimal
       if (lastComma > lastDot) {
-        s = s.replace(/\./g, "").replace(",", "."); // punto=miles, coma=decimal
+        s = s.replace(/\./g, "").replace(",", ".");
       } else {
-        s = s.replace(/,/g, ""); // coma=miles, punto=decimal
+        s = s.replace(/,/g, "");
       }
     } else if (lastComma !== -1) {
       const decimals = s.length - lastComma - 1;
-      // 3 dígitos después de la coma -> separador de miles (ej: 80,620)
       s = decimals === 3 ? s.replace(/,/g, "") : s.replace(",", ".");
     } else if (lastDot !== -1) {
       const decimals = s.length - lastDot - 1;
-      // 3 dígitos después del punto -> separador de miles (ej: 80.620)
       if (decimals === 3) s = s.replace(/\./g, "");
     }
 
@@ -325,21 +315,25 @@
         const colPerfume = normKey(row[c + 1]);
 
         if (colMarca === "marca" && (colPerfume === "perfume" || colPerfume.includes("perfume"))) {
-          let colIndexMap = { marca: c, perfume: c + 1 };
+          const colIndexMap = { marca: c, perfume: c + 1 };
 
           for (let offset = 2; offset < 10; offset++) {
             if (c + offset >= row.length) break;
             const h = normKey(row[c + offset]);
-            
+
+            // Frenamos si llegamos al encabezado de otro bloque vecino
+            if (h === "marca" || h === "perfume") break;
+
             if (h.includes("precio")) {
               if (h.includes("3")) colIndexMap.precio3 = c + offset;
               else if (h.includes("5")) colIndexMap.precio5 = c + offset;
               else if (h.includes("10")) colIndexMap.precio10 = c + offset;
-              else colIndexMap.precio10 = c + offset;
+              else if (colIndexMap.precio10 === undefined) colIndexMap.precio10 = c + offset;
             } else if (h.includes("stock")) {
               colIndexMap.stock = c + offset;
             } else if (h.includes("tamano") || h.includes("ml")) {
               colIndexMap.ml = c + offset;
+              break; // Tamaño (ML) cierra el bloque actual
             }
           }
 
@@ -399,7 +393,6 @@
         const nombre = clean.nombre || clean.Nombre || "";
         const imagenRaw = clean.imagenURL || clean.imagenUrl || clean.imagen || "";
 
-        // Extrae la primera imagen válida omitiendo vacíos
         const imagenes = String(imagenRaw)
           .split("|")
           .map((img) => img.trim())
@@ -642,6 +635,6 @@
       btn.textContent = textoOriginal;
     }
   });
-</script>
+  </script>
 </body>
 </html>
